@@ -1,9 +1,12 @@
 [Core]
 Name = StalkerBot
-Module = stalkerBot
+Module = stalkerbot
 
 [Documentation]
 Description = Where is this person?
 
 [Python]
 Version = 3
+
+[Errbot]
+min = 6.1.0
