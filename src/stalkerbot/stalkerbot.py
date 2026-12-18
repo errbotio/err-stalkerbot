@@ -5,12 +5,16 @@ from errbot.utils import format_timedelta
 
 
 class StalkerBot(BotPlugin):
+    @staticmethod
+    def _get_username(identifier) -> str:
+        return getattr(identifier, "nick", None) or getattr(identifier, "person", None) or str(identifier)
+
     def callback_message(self, msg):
         message = msg.body
         if not message:
             return
 
-        username = msg.frm.nick
+        username = self._get_username(msg.frm)
         self.log.debug("Recording presence of %s", username)
 
         self[username] = {
@@ -20,23 +24,24 @@ class StalkerBot(BotPlugin):
 
     @botcmd
     def seen(self, msg, args):
-        """find out when someone last said something"""
-        requester = msg.frm
-        username = str(args)
+        """Find out when someone last said something."""
+        requester = self._get_username(msg.frm)
+        username = str(args).strip()
 
-        self.log.debug("%s looking for %s" % (requester, username))
+        self.log.debug("%s looking for %s", requester, username)
+
+        if not username:
+            return "Hmm... seen whom?"
 
         if username == requester:
             return "I can see you now"
 
-        if username == "":
-            return "Hmm... seen whom?"
-
         try:
-            last_seen = self[username]["time"]
-            last_msg = self[username]["msg"]
+            record = self[username]
+            last_seen = record["time"]
+            last_msg = record["msg"]
             time_ago_relative = format_timedelta(datetime.now() - last_seen)
-            time_ago = datetime.strftime(last_seen, "%A, %b %d at %H:%M")
+            time_ago = last_seen.strftime("%A, %b %d at %H:%M")
             return f"I last saw '{username}' {time_ago_relative} ago (on {time_ago}) which said '{last_msg}'"
         except KeyError:
-            return f"I have no record of {args}."
+            return f"I have no record of {username}."
